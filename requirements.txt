@@ -1,0 +1,48 @@
+# REVEAL — one dependency list for the application, model clients and tests.
+# Install in a fresh virtual environment: python -m pip install -r requirements.txt
+# For GPU use, FIRST install a PyTorch/torchvision build matching your driver
+# from the official PyTorch wheel index, then install this file. For API-only
+# clients, a suitable CPU PyTorch build can be used.
+# This is a dependency inventory, NOT a validated GPU lockfile or a record of
+# exact historical experiment versions. Model/checkpoint and CUDA compatibility
+# must be checked for the actual deployment. ffmpeg/ffprobe are external tools.
+
+# Base: configuration, data/video preparation, rubric I/O and evaluation.
+numpy
+pandas
+pyarrow
+pillow
+pyyaml
+pydantic>=2.0
+requests
+aiohttp
+opencv-python
+
+# Models / clients: these imports are needed even for some API-backed paths.
+torch
+torchvision
+transformers
+accelerate
+qwen-vl-utils[decord]
+huggingface_hub
+safetensors
+sentencepiece
+protobuf
+einops
+av
+
+# Model-free tests / fake-encoder HTTP routes.
+fastapi
+httpx
+
+# Optional local embedding backends: install only when not using HTTP encoders.
+# FlagEmbedding
+# sentence-transformers
+
+# Optional embedding/API server: install uvicorn when running your own service.
+# uvicorn
+
+# Optional local LLM server: use a separate environment and a vLLM version
+# compatible with the exact model, torch and CUDA build; do not install blindly
+# into an existing working serving environment.
+# vllm

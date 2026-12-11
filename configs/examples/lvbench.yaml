@@ -1,0 +1,33 @@
+# Portable LVBench template. Replace ./data and ./models with real local paths.
+benchmark:
+  name: lvbench
+  meta_path: ./data/LVBench/video_info.meta.jsonl
+  video_dir: ./data/LVBench/videos
+  duration_groups: null
+
+paths:
+  outputs_root: ./outputs
+
+memory:
+  cache_dir: ./outputs/memory/lvbench
+
+reveal_loop:
+  max_iter: 3
+  query_history_dedup_threshold: 0.9
+  evidence_dedup_threshold: 0.9
+  query_evidence_dedup_threshold: 0.7
+  kf_dedup_threshold: 0.92
+
+eval:
+  output_dir: ./outputs/results/lvbench
+
+models:
+  vlm:
+    model_path: ./models/Qwen3.5-27B
+  llm:
+    model_path: ./models/Qwen3.5-27B
+    dtype: bfloat16
+    attn_impl: sdpa
+  embedder:
+    model_path: ./models/bge-m3
+    use_fp16: true

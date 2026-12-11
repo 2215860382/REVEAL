@@ -1,0 +1,40 @@
+# Portable Ego-R1-Bench template. Replace ./data and ./models with real local paths.
+# Supported `benchmark.name` values in src/dataloader/egolife.py:
+#   egor1_manual | egor1_gemini | egor1_both
+# Only A1_JAKE is fully public; widen filter_people only after building the other banks.
+benchmark:
+  name: egor1_manual
+  bench_root: ./data/Ego-R1-Bench
+  video_dir: ./data/EgoLife
+  filter_people: [A1_JAKE]
+
+paths:
+  outputs_root: ./outputs
+
+memory:
+  cache_dir: ./outputs/memory/egolife  # Reuse the same EgoLife video-stream bank.
+
+reveal_loop:
+  max_iter: 3
+  query_history_dedup_threshold: 0.9
+  evidence_dedup_threshold: 0.9
+  query_evidence_dedup_threshold: 0.7
+  kf_dedup_threshold: 0.92
+
+eval:
+  output_dir: ./outputs/results/egor1
+
+models:
+  vlm:
+    model_path: ./models/Qwen3.5-27B
+  llm:
+    model_path: ./models/Qwen3.5-27B
+    dtype: bfloat16
+    attn_impl: sdpa
+  embedder:
+    model_path: ./models/bge-m3
+    use_fp16: true
+
+# Build the shared video-stream bank with configs/examples/egolife.yaml, then
+# evaluate this QA config with MEM=outputs/memory/egolife. This is not a separate
+# build_single_similarity benchmark name.

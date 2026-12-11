@@ -1,0 +1,54 @@
+# Oracle calibration study template (new protocol; NOT a reproduction of the paper's
+# +1.4/+6.5 caption+frame values). Copy this file locally, point the paths at
+# authorized annotations/frames, and run plan/preflight first.
+study: oracle_calibration
+
+# Existing REVEAL result JSONL. The fixed SUFFICIENT/INSUFFICIENT groups come ONLY
+# from each record's last trace_iters[*].verdict in this file. It is never modified.
+baseline_results: outputs/results/egor1/run01.jsonl
+
+# Authorized oracle-evidence JSONL. One object per line, required fields:
+#   sample_idx, video_id, question, candidates (list[str]),
+#   captions (list[str]), frame_paths (list[str]),
+#   oracle_source (annotation release/extractor provenance),
+#   target_time (upstream target-time annotation; not parsed here)
+# optional: frame_timestamps
+# Rows containing answer/gold FIELDS are rejected. Do NOT substitute retrieval
+# narratives or the gold option letter/text for oracle captions. A caption that is
+# literally equal to the baseline gold answer is only a warning/risk, not proof of
+# leakage: a legitimate independent annotation can contain exactly that short string.
+# Independently validate oracle_source, target_time and annotation provenance.
+oracle_jsonl: outputs/oracle/egor1/oracle_evidence.jsonl
+
+# New output file. Must differ from baseline_results and oracle_jsonl.
+out: outputs/results/egor1/oracle_calibration/run01.jsonl
+# Optional model-free plan/preflight report.
+plan_out: outputs/results/egor1/oracle_calibration/plan.json
+
+# Relative frame_paths resolve under this directory; absolute paths are kept as-is.
+frame_root: null
+
+# caption_only = authorized gold captions; caption_frame = captions + real frames.
+arms: [caption_only, caption_frame]
+
+# null = all loaded baseline questions. A non-null limit is a debug subset and is
+# reported explicitly, never silently treated as the full fixed-group denominator.
+limit: null
+
+models:
+  # Only used with --execute. Use the served model ID, not a guessed checkpoint path.
+  vlm_api_url: http://127.0.0.1:8000
+  vlm_api_model: REVEAL-backbone
+  # Local fallback; leave null when using the API.
+  vlm_model_path: null
+
+notes:
+  - The answerer receives question, candidates, oracle captions and/or frames only.
+  - Gold answers are used for offline scoring, never as model input.
+  - Missing oracle rows, identity mismatches, missing/unreadable frames and model
+    failures are explicit records; the paired denominator is reported separately.
+  - Literal caption/gold equality is logged as a warning/risk, not a hard rejection,
+    because equality alone cannot distinguish leakage from valid annotation.
+  - This protocol's group sizes, accuracies and deltas are new measurements. The
+    paper's 48.7%/51.3%, 76.7%/57.1%, 72.6%/58.4% and +1.4/+6.5 are reference
+    values only and are not claimed as reproduced.

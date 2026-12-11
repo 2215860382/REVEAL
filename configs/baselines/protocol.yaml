@@ -1,0 +1,441 @@
+schema_version: 1
+kind: external_baseline_protocol
+generated_utc: "2026-12-10"
+sources_file: configs/baselines/sources.yaml
+
+scope:
+  purpose: >-
+    Declare what a local, model-free preflight can and cannot establish before
+    running an external baseline. It checks supplied checkouts, environment
+    metadata, model identifiers, credential-config presence and a benchmark
+    manifest. It never clones, installs, executes third-party code, downloads
+    weights, decodes videos, loads models or calls an API.
+  paper_benchmarks:
+    - videomme_long
+    - lvbench
+    - longvideobench
+    - egolifeqa
+    - egor1
+  out_of_scope:
+    - normalized_development
+    - m3_bench
+    - egomem
+    - mlvu
+  identity_rule: >-
+    Counts alone are not identity. A pass is only 'count_compatible' unless the
+    same loaded question identities are checked against a reference manifest or
+    an externally pinned digest. The paper's historical manifest digest is not
+    available in this repository, so no local check can prove the historical
+    subset.
+  command_rule: >-
+    Reports may show only commands copied into sources.yaml from a verified
+    official README. Unverified or paper-specific commands are null. The checker
+    must never synthesize a command by substituting model names.
+  direct_protocol_distinction: >-
+    Table 1 direct/standalone video MLLMs use full-video sampling (1 fps, at most
+    768 uniformly sampled frames) without retrieval or memory. The current REVEAL
+    Direct entry still performs retrieval/online memory and is a Direct-sufficiency
+    diagnostic, not the standalone protocol. An OpenAI-compatible API client is
+    only a transport layer; it does not supply full video input, sampling, official
+    prompts, answer parsing or benchmark adaptation.
+
+manifest:
+  format: "JSON produced by tools/inspect_dataset.py, or a compatible manifest with the same identity fields"
+  schema_version: 1
+  required_top_level:
+    - benchmark
+  identity_fields:
+    question_count: ["loaded_questions", "question_count", "num_questions", "count"]
+    video_count: ["loaded_unique_videos_or_people", "video_count", "num_videos", "unique_videos"]
+    digest: ["loaded_questions_manifest_sha256", "manifest_sha256", "questions_manifest_sha256"]
+    records: ["records", "items"]
+  record_identity_fields:
+    required_any: ["question_identity_sha256", "question_id", "id"]
+    preferred: ["sample_idx", "video_id", "question_identity_sha256"]
+  matching:
+    benchmark_alias_required: true
+    counts_must_match: true
+    missing_video_ids_must_be_empty: true
+    duplicate_sample_idx_is_error: true
+    digest_comparison: "only when a reference manifest is supplied"
+    reference_comparison_fields: [benchmark, question_count, video_count, digest, record_identity_digest]
+  subset_policy: >-
+    A smaller or larger manifest is reported as a subset/identity mismatch.
+    Do not compare a subset to the paper's counts without labeling it as a
+    diagnostic. LVBench specifically requires the public 86-video/1267-question
+    subset used for every method.
+  benchmark_aliases:
+    videomme_long: [videomme, videomme_long, video-mme, video_mme, video_mme_long]
+    lvbench: [lvbench, lv-bench, lv_bench]
+    longvideobench: [longvideobench, long_video_bench, lvb_val, lvb]
+    egolifeqa: [egolifeqa, egolife, egolife_qa, egolifeqa_a1]
+    egor1: [egor1, ego-r1, egor1_manual, egor1_gemini, egor1_both, ego_r1]
+  canonical:
+    videomme_long:
+      questions: 900
+      videos: 300
+      split: "[long]"
+      source: "main.tex Experiments/Appendix app:datasets"
+    lvbench:
+      questions: 1267
+      videos: 86
+      split: "publicly retrievable subset"
+      source: "main.tex Experiments; supplementary Appendix app:datasets"
+    longvideobench:
+      questions: 1337
+      videos: 753
+      split: "validation"
+      source: "main.tex Experiments; supplementary Appendix app:datasets"
+    egolifeqa:
+      questions: 500
+      videos: 1
+      split: "single participant A1"
+      source: "supplementary Appendix app:datasets"
+    egor1:
+      questions: 300
+      videos: 6
+      split: "week-scale egocentric"
+      source: "main.tex Experiments; supplementary Appendix app:datasets"
+
+environment_input:
+  accepted_keys:
+    python: ["python", "python_version"]
+    packages: ["package_versions", "packages"]
+    ffmpeg: ["ffmpeg_version_line"]
+    env_var_names_present: ["env_var_names_present", "present_env_vars"]
+  compatibility: "tools/capture_environment.py output is accepted; only presence/version strings are read."
+  secret_policy: "Never read, print or persist credential values. Only environment-variable names and config-file existence are reported."
+
+methods:
+  video_rag:
+    source_id: video_rag
+    checkout_required: true
+    required_paths: ["README.md"]
+    optional_paths: ["vidrag_pipeline", "ape_tools"]
+    expected_entrypoints: ["python vidrag_pipeline.py", "python demo/ape_service.py"]
+    adapter_status: missing_qwen3_5_loader_and_manifest_adapter
+    adapter_blocking: true
+    adapter_notes:
+      - "Official default is LLaVA-Video-7B; Qwen3.5-27B requires code changes in vidrag_pipeline.py."
+      - "Requires LLaVA-NeXT and APE services; no official five-benchmark manifest reader."
+    env:
+      python: "3.10"
+      packages: {torch: "==2.1.2", spacy: null, faiss-cpu: null, easyocr: null, ffmpeg-python: null}
+      executables: ["ffmpeg"]
+    model:
+      expected: ["qwen3.5-27b", "qwen3.5"]
+      match: contains
+      requires_released_checkpoint: false
+    api_env_vars: []
+    credential_config_required: false
+    official_task_adapters: ["*"]
+    supports_paper_benchmark: true
+
+  hipporag2:
+    source_id: hipporag2
+    checkout_required: true
+    required_paths: ["README.md", "examples/demo_openai.py"]
+    optional_paths: ["src", "pyproject.toml"]
+    expected_entrypoints: ["python examples/demo_openai.py"]
+    adapter_status: missing_video_and_manifest_adapter
+    adapter_blocking: true
+    adapter_notes:
+      - "Official input is text documents/queries; a video caption/transcript/evidence-unit adapter is absent."
+      - "Qwen3.5 can only be used through an OpenAI-compatible text endpoint; multimodal video ingestion is not documented."
+    env:
+      python: "3.10"
+      packages: {hipporag: null}
+      executables: []
+    model:
+      expected: ["qwen3.5-27b", "qwen3.5"]
+      match: contains
+      requires_released_checkpoint: false
+    api_env_vars: ["OPENAI_API_KEY"]
+    credential_config_required: false
+    credential_note: "Only needed when using an OpenAI or authenticated endpoint; local loopback vLLM may use a placeholder."
+    official_task_adapters: ["*"]
+    supports_paper_benchmark: true
+
+  vgent:
+    source_id: vgent
+    checkout_required: true
+    required_paths: ["README.md", "requirements.txt"]
+    optional_paths: ["vgent_graph.py", "vgent_rag.py"]
+    expected_entrypoints:
+      - "-m vgent_graph"
+      - "-m vgent_rag"
+    adapter_status: missing_qwen3_5_loader_and_task_adapters
+    adapter_blocking: true
+    adapter_notes:
+      - "Other LVLMs require rewriting load_video(), load_model() and mllm_response()."
+      - "Documented tasks are mlvu/lvb/videomme; no LVBench, EgoLifeQA or Ego-R1 task adapter."
+    env:
+      python: "3.11"
+      packages: {}
+      executables: []
+    model:
+      expected: ["qwen3.5-27b", "qwen3.5"]
+      match: contains
+      requires_released_checkpoint: false
+    api_env_vars: []
+    credential_config_required: false
+    official_task_adapters: ["longvideobench", "videomme_long", "mlvu"]
+    supports_paper_benchmark: true
+
+  m3_agent:
+    source_id: m3_agent
+    checkout_required: true
+    required_paths:
+      - "README.md"
+      - "setup.sh"
+      - "m3_agent/control.py"
+      - "m3_agent/memorization_memory_graphs.py"
+    optional_paths: ["configs/api_config.json", "data/annotations"]
+    expected_entrypoints:
+      - "python m3_agent/control.py --data_file data/annotations/robot.json"
+      - "python m3_agent/memorization_memory_graphs.py --data_file data/data.jsonl"
+    adapter_status: released_checkpoint_only_and_missing_manifest_adapter
+    adapter_blocking: true
+    adapter_notes:
+      - "Released M3-Agent-Control/Memorization checkpoints are task trained; backbone change needs retraining."
+      - "M3-Bench is open-ended QA with GPT-4o evaluation; five-benchmark MC manifest adapter is absent."
+    env:
+      python: null
+      packages: {qwen-omni-utils: "==0.0.4", vllm: "==0.8.4", numpy: "==1.26.4"}
+      executables: ["ffmpeg", "ffprobe"]
+      note: "Memorization and control have different README pins; use separate environments."
+    model:
+      expected: ["m3-agent", "m3_agent", "m3-agent-control", "m3-agent-memorization", "32b"]
+      match: contains
+      requires_released_checkpoint: true
+    api_env_vars: ["OPENAI_API_KEY"]
+    credential_config_required: false
+    credential_note: "README uses configs/api_config.json and GPT-4o evaluation; checker only verifies config presence."
+    official_task_adapters: ["m3_bench", "videomme_long"]
+    supports_paper_benchmark: true
+
+  videolucy:
+    source_id: videolucy
+    checkout_required: true
+    required_paths: ["README.md", "demo.py"]
+    optional_paths: ["demo_cache"]
+    expected_entrypoints: ["python demo.py"]
+    adapter_status: missing_qwen3_5_loader_and_manifest_adapter
+    adapter_blocking: true
+    adapter_notes:
+      - "Default VLM is Qwen2.5-VL-7B and default LLM is DeepSeek-R1 via a hosted API."
+      - "README gives no benchmark evaluation command; EgoMem is documented instead of the five paper benchmarks."
+    env:
+      python: null
+      packages: {}
+      executables: []
+      note: "No project requirements install command observed."
+    model:
+      expected: ["qwen3.5-27b", "qwen3.5"]
+      match: contains
+      requires_released_checkpoint: false
+    api_env_vars: []
+    credential_config_required: true
+    credential_note: "demo.py requires an api_key for the default DeepSeek-R1/Volcano Engine path; only presence may be checked."
+    official_task_adapters: ["egomem"]
+    supports_paper_benchmark: true
+
+  worldmm:
+    source_id: worldmm
+    checkout_required: true
+    required_paths: ["README.md", "script/1_setup.sh", "script/2_preprocess.sh", "script/3_build_memory.sh", "script/4_eval.sh"]
+    optional_paths: ["pyproject.toml", "uv.lock", "script/videomme"]
+    expected_entrypoints:
+      - "bash script/1_setup.sh"
+      - "bash script/4_eval.sh --retriever-model gpt-5-mini --respond-model gpt-5"
+    adapter_status: missing_qwen3_5_and_task_adapters
+    adapter_blocking: true
+    adapter_notes:
+      - "Default models are gpt-5-mini/gpt-5; README lists qwen3vl-8b but not Qwen3.5-27B."
+      - "Official examples cover EgoLifeQA and Video-MME; no LVBench, LongVideoBench or Ego-R1 scripts."
+    env:
+      python: ">=3.10"
+      packages: {}
+      executables: ["uv"]
+    model:
+      expected: ["qwen3.5-27b", "qwen3.5"]
+      match: contains
+      requires_released_checkpoint: false
+    api_env_vars: ["OPENAI_API_KEY"]
+    credential_config_required: false
+    credential_note: "Required for the documented GPT-family path; exact Qwen3.5 path is not documented."
+    official_task_adapters: ["egolifeqa", "videomme_long"]
+    supports_paper_benchmark: true
+
+  video_rts:
+    source_id: video_rts
+    checkout_required: true
+    required_paths: ["README.md", "setup.sh", "src/video_rts_eval.sh", "src/cal_results_acc.py"]
+    optional_paths: ["src/qwen-vl-utils", "transformers-main.zip", "src/r1-v/Evaluation"]
+    expected_entrypoints:
+      - "bash src/video_rts_eval.sh"
+      - "python src/cal_results_acc.py"
+    adapter_status: official_checkpoint_only_and_missing_manifest_adapter
+    adapter_blocking: true
+    adapter_notes:
+      - "Released task trained 7B checkpoint; no Qwen3.5-27B drop-in."
+      - "No REVEAL manifest reader; evaluation paths must be edited by the user."
+    env:
+      python: "3.11"
+      packages: {decord: null}
+      executables: ["ffmpeg", "ffprobe"]
+    model:
+      expected: ["video-rts", "qwen2.5-vl-7b", "7b"]
+      match: contains
+      requires_released_checkpoint: true
+    api_env_vars: []
+    credential_config_required: false
+    official_task_adapters: ["*"]
+    supports_paper_benchmark: true
+
+  qwen3_vl:
+    source_id: qwen3_vl
+    checkout_required: false
+    required_paths: []
+    optional_paths: ["README.md"]
+    expected_entrypoints: []
+    adapter_status: missing_standalone_video_input_adapter
+    adapter_blocking: true
+    adapter_notes:
+      - "Table 1 standalone protocol is full-video 1 fps with at most 768 uniformly sampled frames; no verified external adapter implements it."
+      - "REVEAL's current Direct entry still performs retrieval/online memory and is a Direct-sufficiency diagnostic, not the standalone baseline."
+      - "An OpenAI-compatible/vLLM client is transport only; full video input, sampling, official prompt and answer parsing adapter are missing."
+      - "README serving example is 235B FP8, not the 32B direct baseline."
+    env:
+      python: null
+      packages: {transformers: ">=4.57.0", qwen-vl-utils: "==0.0.14", vllm: ">=0.11.0"}
+      executables: []
+    model:
+      expected: ["qwen/qwen3-vl-32b-instruct", "qwen3-vl-32b", "qwen3-vl-32b-instruct"]
+      match: contains
+      requires_released_checkpoint: false
+    api_env_vars: []
+    credential_config_required: false
+    official_task_adapters: ["*"]
+    supports_paper_benchmark: true
+
+  qwen3_5_standalone:
+    source_id: qwen3_5_standalone
+    checkout_required: false
+    required_paths: []
+    optional_paths: []
+    expected_entrypoints: []
+    adapter_status: missing_standalone_video_input_adapter
+    adapter_blocking: true
+    adapter_notes:
+      - "No verified Qwen3.5-27B serving command; record the actual served model ID and revision."
+      - "No verified standalone video-input adapter for 1 fps/at most 768 frames."
+      - "REVEAL's current Direct entry still performs retrieval/online memory and is a Direct-sufficiency diagnostic, not the standalone baseline."
+      - "An API client is transport only; full video input, sampling, official prompt and answer parsing adapter are missing."
+    env:
+      python: null
+      packages: {}
+      executables: []
+    model:
+      expected: ["qwen/qwen3.5-27b", "qwen3.5-27b", "qwen3.5"]
+      match: contains
+      requires_released_checkpoint: false
+    api_env_vars: []
+    credential_config_required: false
+    official_task_adapters: ["*"]
+    supports_paper_benchmark: true
+
+  gemini_2_5_pro:
+    source_id: gemini_2_5_pro
+    checkout_required: false
+    required_paths: []
+    optional_paths: []
+    expected_entrypoints: []
+    adapter_status: missing_standalone_video_input_adapter
+    adapter_blocking: true
+    adapter_notes:
+      - "Commercial hosted model; exact API model ID and endpoint are unverified."
+      - "No verified standalone video-input adapter for 1 fps/at most 768 frames."
+      - "REVEAL's current Direct entry still performs retrieval/online memory and is a Direct-sufficiency diagnostic, not the standalone baseline."
+      - "An API client is transport only; full video input, sampling, official prompt and answer parsing adapter are missing."
+    env:
+      python: null
+      packages: {}
+      executables: []
+    model:
+      expected: ["gemini 2.5 pro", "gemini-2.5-pro", "gemini_2_5_pro"]
+      match: contains
+      requires_released_checkpoint: false
+    api_env_vars: []
+    credential_config_required: true
+    credential_note: "Authorized Google AI Studio/Vertex access is required, but no exact key variable was verified."
+    official_task_adapters: ["*"]
+    supports_paper_benchmark: true
+
+  gpt_5:
+    source_id: gpt_5
+    checkout_required: false
+    required_paths: []
+    optional_paths: []
+    expected_entrypoints: []
+    adapter_status: missing_standalone_video_input_adapter
+    adapter_blocking: true
+    adapter_notes:
+      - "Commercial hosted model; system card names gpt-5-main/gpt-5-thinking but exact benchmark endpoint is unrecorded."
+      - "No verified standalone video-input adapter for 1 fps/at most 768 frames."
+      - "REVEAL's current Direct entry still performs retrieval/online memory and is a Direct-sufficiency diagnostic, not the standalone baseline."
+      - "An API client is transport only; full video input, sampling, official prompt and answer parsing adapter are missing."
+    env:
+      python: null
+      packages: {}
+      executables: []
+    model:
+      expected: ["gpt-5", "gpt-5-main", "gpt-5-thinking"]
+      match: contains
+      requires_released_checkpoint: false
+    api_env_vars: ["OPENAI_API_KEY"]
+    credential_config_required: true
+    credential_note: "Authorized OpenAI access is required; only key/config presence may be checked."
+    official_task_adapters: ["*"]
+    supports_paper_benchmark: true
+
+verdict_rules:
+  runnable_requires:
+    - "checkout exists when checkout_required is true"
+    - "all required_paths exist"
+    - "environment report supplied and required Python/packages/executables satisfied"
+    - "model spec supplied and matches"
+    - "credential config present when credential_config_required is true"
+    - "manifest supplied, benchmark recognized, counts match and no missing/duplicate identities"
+    - "adapter_blocking is false, or adapter_status is ready/not_required"
+  count_compatible_only_when:
+    - "manifest counts match but no reference manifest/digest comparison was supplied"
+  blocking_statuses:
+    - "missing_checkout"
+    - "checkout_path_missing"
+    - "missing_required_paths"
+    - "missing_environment"
+    - "missing_environment_requirements"
+    - "missing_model_spec"
+    - "model_mismatch"
+    - "missing_credential_config"
+    - "manifest_missing"
+    - "manifest_unknown_benchmark"
+    - "manifest_question_count_missing"
+    - "manifest_video_count_missing"
+    - "manifest_no_canonical_count"
+    - "manifest_question_count_mismatch"
+    - "manifest_video_count_mismatch"
+    - "manifest_missing_video_ids"
+    - "manifest_duplicate_sample_idx"
+    - "manifest_identity_field_missing"
+    - "manifest_record_count_mismatch"
+    - "manifest_benchmark_unsupported_by_official_adapter"
+    - "reference_manifest_mismatch"
+    - "missing_adapter"
+  expected_current_result: >-
+    No method is fully runnable from official code alone for the paper's
+    five-benchmark protocol. External adapters remain required for every modular
+    baseline. Qwen3-VL, Qwen3.5, Gemini and GPT-5 also require a standalone
+    full-video input/sampling/prompt adapter; the current REVEAL Direct entry
+    performs retrieval/online memory and is not that baseline.

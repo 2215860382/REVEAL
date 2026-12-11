@@ -1,0 +1,9 @@
+# Full-scope TEMPLATE only: requires all six participants' permissioned streams,
+# annotations and banks. Not a claim that all inputs are publicly downloadable.
+# Do not use the A1/manual quick-start subset as the paper's 300-Q setting.
+inherit: egor1.yaml
+benchmark:
+  name: egor1_both
+  filter_people: [A1_JAKE, A2_ALICE, A3_TASHA, A4_LUCIA, A5_KATRINA, A6_SHURE]
+eval:
+  output_dir: ./outputs/results/egor1_full

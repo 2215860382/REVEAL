@@ -1,0 +1,52 @@
+# Portable placeholder for the verifier-off, fixed evidence-volume study.
+# This is a NEW executable protocol, not a reproduction of a historical figure.
+# Replace ./data and ./models with local paths; never commit private paths or
+# internal endpoints. Model/service URLs are passed on the CLI, not here.
+#
+# Plan/model-free preview:
+#   python experiments/evidence_volume.py --config configs/studies/evidence_volume.yaml \
+#     --memory-dir ./outputs/memory/lvbench --k 4,8,12,16,20 --strategy question
+# Actual run (explicit --execute; requires provisioned data/models/services).
+# Supply service URLs/model IDs on the CLI from your local environment; do not
+# commit hostnames, private paths or credentials here:
+#   python experiments/evidence_volume.py --config configs/studies/evidence_volume.yaml \
+#     --memory-dir ./outputs/memory/lvbench --out-dir ./outputs/results/evidence_volume/lvbench_q \
+#     --k 4,8,12,16,20 --strategy question --execute \
+#     --vlm-api-url <local-service-url> --vlm-api-model <served-model-id> \
+#     --embed-api-url <local-service-url>
+benchmark:
+  name: lvbench
+  meta_path: ./data/LVBench/video_info.meta.jsonl
+  video_dir: ./data/LVBench/videos
+
+paths:
+  outputs_root: ./outputs
+
+memory:
+  cache_dir: ./outputs/memory/lvbench
+
+# Study parameters read by experiments/evidence_volume.py's plan metadata.
+studies:
+  evidence_volume:
+    protocol: evidence_volume_v1
+    strategy: question          # question | decompose (mainline iter-0 sub-queries)
+    k_values: [4, 8, 12, 16, 20]
+    evidence_dedup_threshold: 0.9
+    max_subqueries: null
+    # Optional explicit caps; null = derive from k (l1/coarse >= k). If set,
+    # l1_pool_cap and coarse_top_k must be >= k or the run is rejected.
+    l1_pool_cap: null
+    l2_cap: null
+    l3_cap: null
+    coarse_top_k: null
+
+models:
+  vlm:
+    model_path: ./models/Qwen3.5-27B
+  llm:
+    model_path: ./models/Qwen3.5-27B
+    dtype: bfloat16
+    attn_impl: sdpa
+  embedder:
+    model_path: ./models/bge-m3
+    use_fp16: true

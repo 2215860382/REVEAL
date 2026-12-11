@@ -1,0 +1,28 @@
+# New explicit adapter contract, NOT an official VideoMarathon raw-schema map.
+# Normalize authorized development data with tools/development_workflow.py normalize.
+benchmark:
+  name: normalized_development
+  role: development
+  source_dataset: VideoMarathon
+  questions_path: ./data/development/questions.jsonl
+  video_dir: ./data/development
+  subtitle_dir: null
+paths:
+  outputs_root: ./outputs
+memory:
+  cache_dir: ./outputs/memory/development
+reveal_loop:
+  max_iter: 3
+  query_history_dedup_threshold: 0.9
+  evidence_dedup_threshold: 0.9
+  query_evidence_dedup_threshold: 0.7
+eval:
+  output_dir: ./outputs/results/development
+models:
+  vlm:
+    model_path: ./models/Qwen3.5-27B
+  llm:
+    model_path: ./models/Qwen3.5-27B
+  embedder:
+    model_path: ./models/bge-m3
+    use_fp16: true

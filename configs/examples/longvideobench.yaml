@@ -1,0 +1,36 @@
+# Portable LongVideoBench template. Replace ./data and ./models with real local paths.
+benchmark:
+  name: longvideobench
+  bench_root: ./data/LongVideoBench
+  video_dir: ./data/LongVideoBench/videos
+  subtitle_dir: ./data/LongVideoBench/subtitles_srt
+  # Full validation split (1337 questions). Set a subset such as [3600] only for
+  # a long-only diagnostic, not as the default reproduction setting.
+  duration_groups: null
+
+paths:
+  outputs_root: ./outputs
+
+memory:
+  cache_dir: ./outputs/memory/longvideobench
+
+reveal_loop:
+  max_iter: 3
+  query_history_dedup_threshold: 0.9
+  evidence_dedup_threshold: 0.9
+  query_evidence_dedup_threshold: 0.7
+  kf_dedup_threshold: 0.92
+
+eval:
+  output_dir: ./outputs/results/longvideobench
+
+models:
+  vlm:
+    model_path: ./models/Qwen3.5-27B
+  llm:
+    model_path: ./models/Qwen3.5-27B
+    dtype: bfloat16
+    attn_impl: sdpa
+  embedder:
+    model_path: ./models/bge-m3
+    use_fp16: true

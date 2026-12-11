@@ -1,0 +1,604 @@
+schema_version: 1
+kind: external_baseline_sources
+generated_utc: "2026-12-10"
+policy:
+  network_checked_utc: "2026-12-10"
+  evidence_rule: >-
+    A repository, project page, model ID, install command or run command is marked
+    verified only when this review observed it in an official paper page, official
+    project page, official GitHub README, or official model card. Guessed URLs are
+    never recorded. Unverified fields are null and verified is false. Commands in
+    this file are copied from verified README text only; a command for a different
+    model size is not presented as a command for the paper setting.
+  no_vendoring: >-
+    No third-party source code, checkpoint, dataset or redistributed artifact is
+    copied into REVEAL. Official README commands are retained only as
+    provenance-marked install/run references. Users obtain each release from its
+    official distributor under its own terms.
+  api_secret_rule: >-
+    Only configuration existence may be checked. Secret values must not be read,
+    printed, reported or committed.
+  paper_sources_read:
+    - "REVEAL_arXiv.zip:main.tex"
+    - "REVEAL_arXiv.zip:supplementary_appendix.tex"
+    - "REVEAL_arXiv.zip:references.bib"
+  paper_source_note: "Public artifact locations only; no host-specific paths are recorded."
+
+common_paper_protocol:
+  benchmark_question_video_counts:
+    Video-MME-L: {questions: 900, videos: 300}
+    LVBench: {questions: 1267, videos: 86, note: "publicly retrievable subset used for every method"}
+    LongVideoBench: {questions: 1337, videos: 753, split: validation}
+    EgoLifeQA: {questions: 500, videos: 1, note: "single participant A1"}
+    Ego-R1: {questions: 300, videos: 6}
+  modular_baseline_backbone: "Qwen3.5-27B"
+  backbone_exception: "M3-Agent keeps its released task trained checkpoint; retraining is required to change its backbone."
+  direct_model_input: "1 fps, uniformly subsampled to at most 768 frames, with question and options"
+  matching_requirement: "All methods must run on the identical loaded question/video identities, not merely equal counts."
+
+sources:
+  video_rag:
+    display_name: "Video-RAG"
+    family: retrieval_augmented
+    paper:
+      title: "Video-RAG: Visually-aligned Retrieval-Augmented Long Video Comprehension"
+      venue: "NeurIPS 2025"
+      arxiv: "2411.13093"
+      doi: null
+      bib_keys: ["video_rag"]
+    official:
+      repo: "https://github.com/Leon1207/Video-RAG-master"
+      project_page: "https://video-rag.github.io/"
+      model_card: null
+      docs: null
+      verified: true
+    evidence:
+      - {kind: arxiv_abs, url: "https://arxiv.org/abs/2411.13093", http_status: 200, observed_utc: "2026-12-10", note: "Title matches references.bib."}
+      - {kind: arxiv_html, url: "https://arxiv.org/html/2411.13093", http_status: 200, observed_utc: "2026-12-10", note: "Paper HTML links https://github.com/Leon1207/Video-RAG-master."}
+      - {kind: github_readme, url: "https://github.com/Leon1207/Video-RAG-master", http_status: 200, observed_utc: "2026-12-10", note: "README identifies this as the project implementation and links the same arXiv ID and project page."}
+      - {kind: project_page, url: "https://video-rag.github.io/", observed_utc: "2026-12-10", note: "Linked from the official README; page itself not used for commands."}
+    dependencies:
+      official_code: "LLaVA-NeXT plus the APE service"
+      install_verified: true
+      install_commands:
+        - "git clone https://github.com/LLaVA-VL/LLaVA-NeXT"
+        - "conda create -n llava python=3.10 -y"
+        - "pip install -e \".[train]\""
+        - "pip install spacy faiss-cpu easyocr ffmpeg-python"
+        - "pip install torch==2.1.2 torchaudio numpy"
+        - "python -m spacy download en_core_web_sm"
+        - "git clone https://github.com/shenyunhang/APE"
+        - "pip3 install -r requirements.txt"
+        - "python3 -m pip install -e ."
+      external_tools: ["ffmpeg", "APE demo service", "OCR/ASR/object-detection auxiliary text"]
+      notes: "README installs LLaVA-NeXT in one environment and APE in another, then copies vidrag_pipeline and ape_tools between checkouts."
+    run:
+      run_verified: true
+      official_entrypoints:
+        - "python demo/ape_service.py"
+        - "python vidrag_pipeline.py"
+      paper_specific_command: null
+      command_note: "The README run command uses the default LLaVA-Video pipeline, not Qwen3.5-27B."
+    model:
+      default_backbone: "LLaVA-Video-7B"
+      paper_backbone: "Qwen3.5-27B"
+      same_backbone_status: "requires_code_adapter"
+      exception: null
+      evidence_note: "README says the pipeline can be used in other LVLMs only by modifying the model loader, llava_inference(), process_video() and prompt."
+    data:
+      official_input: "video plus OCR/ASR/detection auxiliary texts"
+      paper_manifest_adapter: false
+      adapter_note: "No official benchmark manifest loader; the five-benchmark question identity and MC scoring need a REVEAL-side adapter."
+    gaps:
+      - "No verified Qwen3.5-27B loader or run command."
+      - "Requires APE service and LLaVA-NeXT layout/copied files."
+      - "No official five-benchmark manifest/evaluation adapter."
+      - "Optional TwelveLabs backend is not the paper path and needs a hosted account/key."
+    verified: true
+
+  hipporag2:
+    display_name: "HippoRAG 2"
+    family: retrieval_augmented
+    paper:
+      title: "From RAG to Memory: Non-Parametric Continual Learning for Large Language Models"
+      venue: "ICML 2025"
+      arxiv: "2502.14802"
+      doi: null
+      bib_keys: ["gutierrez2025hipporag2"]
+    official:
+      repo: "https://github.com/OSU-NLP-Group/HippoRAG"
+      project_page: null
+      model_card: null
+      docs: "https://huggingface.co/datasets/osunlp/HippoRAG_2"
+      verified: true
+    evidence:
+      - {kind: arxiv_abs, url: "https://arxiv.org/abs/2502.14802", http_status: 200, observed_utc: "2026-12-10", note: "Title matches references.bib."}
+      - {kind: github_readme, url: "https://github.com/OSU-NLP-Group/HippoRAG", http_status: 200, observed_utc: "2026-12-10", note: "README names HippoRAG 2, links arXiv 2502.14802 and ICML 2025; examples use the Python package API."}
+    dependencies:
+      official_code: "Python package hipporag"
+      install_verified: true
+      install_commands:
+        - "conda create -n hipporag python=3.10"
+        - "conda activate hipporag"
+        - "pip install hipporag"
+      external_tools: []
+      notes: "README also documents `uv venv --python 3.10 .venv` and `uv pip install -e .` for a source checkout, plus optional vllm/gritlm extras."
+    run:
+      run_verified: true
+      official_entrypoints:
+        - "python examples/demo_openai.py"
+      paper_specific_command: null
+      command_note: "The verified example indexes text documents and performs rag_qa; no video command is provided."
+    model:
+      default_backbone: "configurable LLM plus embedding model; README example gpt-4o-mini + text-embedding-3-small"
+      paper_backbone: "Qwen3.5-27B"
+      same_backbone_status: "possible_via_openai_compatible_text_endpoint_but_video_adapter_missing"
+      exception: null
+      evidence_note: "README supports local vLLM/OpenAI-compatible LLM and embedding endpoints, but consumes text documents, not video frames."
+    data:
+      official_input: "list of text documents and text queries"
+      paper_manifest_adapter: false
+      adapter_note: "Missing video-to-text adapter (captions/transcripts/evidence units) and five-benchmark MC evaluation adapter."
+    gaps:
+      - "No official video representation or temporal retrieval adapter."
+      - "No verified Qwen3.5-27B multimodal ingestion; only a text endpoint is documented."
+      - "No official five-benchmark manifest loader."
+    verified: true
+
+  vgent:
+    display_name: "Vgent"
+    family: retrieval_augmented
+    paper:
+      title: "Vgent: Graph-based Retrieval-Reasoning-Augmented Generation for Long Video Understanding"
+      venue: "NeurIPS 2025"
+      arxiv: "2510.14032"
+      doi: null
+      bib_keys: ["shen2025vgent"]
+    official:
+      repo: "https://github.com/xiaoqian-shen/Vgent"
+      project_page: "https://xiaoqian-shen.github.io/Vgent"
+      model_card: null
+      docs: null
+      verified: true
+    evidence:
+      - {kind: arxiv_abs, url: "https://arxiv.org/abs/2510.14032", http_status: 200, observed_utc: "2026-12-10", note: "Title matches references.bib."}
+      - {kind: github_readme, url: "https://github.com/xiaoqian-shen/Vgent", http_status: 200, observed_utc: "2026-12-10", note: "README provides install and two-stage torchrun evaluation commands with task names mlvu/lvb/videomme."}
+      - {kind: project_page, url: "https://xiaoqian-shen.github.io/Vgent", http_status: 200, observed_utc: "2026-12-10", note: "Official project page links the GitHub repository."}
+    dependencies:
+      official_code: "Vgent repository"
+      install_verified: true
+      install_commands:
+        - "git clone https://github.com/xiaoqian-shen/Vgent.git"
+        - "conda create -n vgent python==3.11"
+        - "conda activate vgent"
+        - "pip install -r requirements.txt"
+      external_tools: ["8 A100 GPUs recommended by README"]
+      notes: "Two stages: offline graph construction, then retrieval-reasoning-augmented generation."
+    run:
+      run_verified: true
+      official_entrypoints:
+        - "torchrun --nnodes=$SLURM_NNODES --node_rank=$NODE_RANK --master_addr=$MASTER_ADDR --nproc_per_node=$SLURM_GPUS_ON_NODE --master_port=$MASTER_PORT -m vgent_graph --model_name $model_name --task $task --data_path $data_path"
+        - "torchrun --nnodes=$SLURM_NNODES --node_rank=$NODE_RANK --master_addr=$MASTER_ADDR --nproc_per_node=$SLURM_GPUS_ON_NODE --master_port=$MASTER_PORT -m vgent_rag --model_name $model_name --task $task --data_path $data_path"
+      paper_specific_command: null
+      command_note: "README examples use task names mlvu/lvb/videomme and comment model_name qwenvl25_7b; no Qwen3.5-27B command is given."
+    model:
+      default_backbone: "Qwen2.5-VL-7B in README example"
+      paper_backbone: "Qwen3.5-27B"
+      same_backbone_status: "requires_code_adapter"
+      exception: null
+      evidence_note: "README states other LVLMs can be added by rewriting load_video(), load_model() and mllm_response()."
+    data:
+      official_input: "video benchmark data path with task name"
+      paper_manifest_adapter: false
+      adapter_note: "Official task names cover mlvu, longvideobench (lvb) and videomme only; LVBench, EgoLifeQA and Ego-R1 have no documented task adapter."
+    gaps:
+      - "Qwen3.5-27B requires load_video/load_model/mllm_response code changes."
+      - "No official LVBench, EgoLifeQA or Ego-R1 task path."
+      - "Two-stage graph build plus retrieval; no REVEAL manifest identity or MC scoring adapter."
+    verified: true
+
+  m3_agent:
+    display_name: "M3-Agent"
+    family: memory_augmented
+    paper:
+      title: "Seeing, Listening, Remembering, and Reasoning: A Multimodal Agent with Long-Term Memory"
+      venue: "ICLR 2026"
+      arxiv: "2508.09736"
+      doi: null
+      bib_keys: ["long2025m3agent"]
+    official:
+      repo: "https://github.com/bytedance-seed/m3-agent"
+      project_page: "https://m3-agent.github.io"
+      model_card: "https://huggingface.co/ByteDance-Seed/M3-Agent-Control"
+      docs: "https://huggingface.co/datasets/ByteDance-Seed/M3-Bench"
+      verified: true
+    evidence:
+      - {kind: arxiv_abs, url: "https://arxiv.org/abs/2508.09736", http_status: 200, observed_utc: "2026-12-10", note: "Title matches references.bib; arXiv comments identify ICLR 2026."}
+      - {kind: github_readme, url: "https://github.com/bytedance-seed/m3-agent", http_status: 200, observed_utc: "2026-12-10", note: "README links the M3-Agent-Memorization/Control checkpoints, M3-Bench and setup/run commands."}
+      - {kind: project_page, url: "https://m3-agent.github.io", observed_utc: "2026-12-10", note: "Linked from the official README."}
+    dependencies:
+      official_code: "M3-Agent repository"
+      install_verified: true
+      install_commands:
+        - "bash setup.sh"
+        - "pip install git+https://github.com/huggingface/transformers@f742a644ca32e65758c3adb36225aef1731bd2a8"
+        - "pip install qwen-omni-utils==0.0.4"
+        - "pip install transformers==4.51.0"
+        - "pip install vllm==0.8.4"
+        - "pip install numpy==1.26.4"
+      external_tools: ["ffmpeg", "ffprobe", "Face Detection", "Speaker Diarization", "Volcano/ModelScope pretrained_eres2netv2.ckpt"]
+      notes: "README has separate memorization and control environment pins; control uses M3-Agent-Control and GPT-4o answer evaluation."
+    run:
+      run_verified: true
+      official_entrypoints:
+        - "python m3_agent/memorization_intermediate_outputs.py --data_file data/data.jsonl"
+        - "python m3_agent/memorization_memory_graphs.py --data_file data/data.jsonl"
+        - "python m3_agent/control.py --data_file data/annotations/robot.json"
+      paper_specific_command: null
+      command_note: "Commands are for M3-Bench JSONL/annotations, not the five REVEAL benchmarks."
+    model:
+      default_backbone: "M3-Agent-Memorization and M3-Agent-Control released checkpoints (paper table: 32B)"
+      paper_backbone: "released task trained checkpoint (exception)"
+      same_backbone_status: "released_checkpoint_only"
+      exception: "Changing the backbone requires retraining; paper keeps the released checkpoint."
+      evidence_note: "README requires separate memorization/control checkpoints and a GPT-4o evaluator."
+    data:
+      official_input: "data/data.jsonl plus M3-Bench annotations and intermediate outputs/memory graphs"
+      paper_manifest_adapter: false
+      adapter_note: "M3-Bench is open-ended QA with GPT-4o evaluation; five-benchmark MC manifest and scoring adapter are missing."
+    gaps:
+      - "Released checkpoint exception; Qwen3.5-27B is not a drop-in backbone."
+      - "No five-benchmark manifest adapter or MC/accuracy adapter."
+      - "Requires API config, audio/face/speaker tooling and M3-Bench-specific data layout."
+    verified: true
+
+  videolucy:
+    display_name: "VideoLucy"
+    family: memory_augmented
+    paper:
+      title: "VideoLucy: Deep Memory Backtracking for Long Video Understanding"
+      venue: "NeurIPS 2025"
+      arxiv: "2510.12422"
+      doi: null
+      bib_keys: ["zuo2025videolucy"]
+    official:
+      repo: "https://github.com/Zplusdragon/VideoLucy"
+      project_page: "https://videolucy.github.io"
+      model_card: null
+      docs: "https://huggingface.co/datasets/jlongzuo/EgoMem"
+      verified: true
+    evidence:
+      - {kind: arxiv_abs, url: "https://arxiv.org/abs/2510.12422", http_status: 200, observed_utc: "2026-12-10", note: "Title matches references.bib."}
+      - {kind: github_readme, url: "https://github.com/Zplusdragon/VideoLucy", http_status: 200, observed_utc: "2026-12-10", note: "README identifies Qwen2.5-VL-7B plus DeepSeek-R1 API default, EgoMem, and `python demo.py`."}
+      - {kind: project_page, url: "https://videolucy.github.io", http_status: 200, observed_utc: "2026-12-10", note: "Official page links the GitHub repository and EgoMem dataset."}
+    dependencies:
+      official_code: "VideoLucy repository"
+      install_verified: false
+      install_commands:
+        - "pip install you-get"
+      external_tools: ["Qwen2.5-VL-7B local model", "DeepSeek-R1 via Volcano Engine API"]
+      notes: "README provides no project requirements install command. The only pip command is for the optional Bilibili demo downloader."
+    run:
+      run_verified: true
+      official_entrypoints:
+        - "python demo.py"
+      paper_specific_command: null
+      command_note: "README requires filling vlm_model_path and api_key in demo.py; no benchmark evaluation command is documented."
+    model:
+      default_backbone: "Qwen2.5-VL-7B + DeepSeek-R1 API"
+      paper_backbone: "Qwen3.5-27B"
+      same_backbone_status: "requires_code_adapter"
+      exception: "Default DeepSeek-R1 is an external hosted API, not the paper backbone."
+      evidence_note: "README says users may modify code to use other APIs, but gives no Qwen3.5-27B integration."
+    data:
+      official_input: "demo video/link or EgoMem daily videos plus EgoMem.json annotations"
+      paper_manifest_adapter: false
+      adapter_note: "EgoMem schema is documented; the five REVEAL benchmarks and MC manifest adapter are not."
+    gaps:
+      - "No requirements.txt install path recorded in README."
+      - "No verified Qwen3.5-27B vlm/LLM adapter."
+      - "Requires a hosted API key for DeepSeek-R1 by default."
+      - "No five-benchmark evaluation adapter."
+    verified: true
+
+  worldmm:
+    display_name: "WorldMM"
+    family: memory_augmented
+    paper:
+      title: "WorldMM: Dynamic Multimodal Memory Agent for Long Video Reasoning"
+      venue: "CVPR 2026"
+      arxiv: "2512.02425"
+      doi: null
+      bib_keys: ["worldmm"]
+    official:
+      repo: "https://github.com/wgcyeo/WorldMM"
+      project_page: "https://worldmm.github.io"
+      model_card: null
+      docs: "https://huggingface.co/datasets/wgcyeo/WorldMM-EgoLife"
+      verified: true
+    evidence:
+      - {kind: arxiv_abs, url: "https://arxiv.org/abs/2512.02425", http_status: 200, observed_utc: "2026-12-10", note: "Title matches references.bib."}
+      - {kind: github_readme, url: "https://github.com/wgcyeo/WorldMM", http_status: 200, observed_utc: "2026-12-10", note: "README provides uv setup, four scripts, EgoLife/Video-MME examples, and gpt-5/qwen3vl-8b model support."}
+      - {kind: project_page, url: "https://worldmm.github.io", http_status: 200, observed_utc: "2026-12-10", note: "Official page links the GitHub repository."}
+    dependencies:
+      official_code: "WorldMM repository"
+      install_verified: true
+      install_commands:
+        - "git clone https://github.com/wgcyeo/WorldMM.git"
+        - "bash script/1_setup.sh"
+      external_tools: ["uv", "OpenAI API key for GPT-family preprocessing/evaluation", "EgoLife videos/transcripts/captions"]
+      notes: "README recommends uv and pinned uv.lock; setup downloads datasets."
+    run:
+      run_verified: true
+      official_entrypoints:
+        - "bash script/2_preprocess.sh"
+        - "bash script/3_build_memory.sh"
+        - "bash script/4_eval.sh --retriever-model gpt-5-mini --respond-model gpt-5"
+        - "bash script/videomme/1_setup.sh"
+        - "bash script/videomme/2_preprocess.sh"
+        - "bash script/videomme/3_build_memory.sh --model gpt-5-mini"
+        - "bash script/videomme/4_eval.sh --retriever-model gpt-5-mini --respond-model gpt-5"
+      paper_specific_command: null
+      command_note: "Documented examples use GPT-5-family models and qwen3vl-8b; no Qwen3.5-27B command or LVBench/Ego-R1 path."
+    model:
+      default_backbone: "gpt-5-mini retrieval + gpt-5 response"
+      paper_backbone: "Qwen3.5-27B"
+      same_backbone_status: "requires_code_adapter"
+      exception: "Default path is a commercial GPT-5-family API, not an open backbone."
+      evidence_note: "README says supported backbones include gpt-5 and qwen3vl-8b."
+    data:
+      official_input: "EgoLife preprocessed tree or Video-MME example tree"
+      paper_manifest_adapter: false
+      adapter_note: "EgoLifeQA and Video-MME examples only; LVBench, LongVideoBench and Ego-R1 adapters are not documented."
+    gaps:
+      - "No documented Qwen3.5-27B or 27B-size support."
+      - "Default evaluation needs authorized OpenAI API access."
+      - "No LVBench/LongVideoBench/Ego-R1 official task path."
+      - "No five-benchmark identity manifest adapter."
+    verified: true
+
+  video_rts:
+    display_name: "Video-RTS"
+    family: direct_video_mllm
+    paper:
+      title: "Video-RTS: Rethinking Reinforcement Learning and Test-Time Scaling for Efficient and Enhanced Video Reasoning"
+      venue: "EMNLP 2025"
+      arxiv: "2507.06485"
+      doi: "10.18653/v1/2025.emnlp-main.1428"
+      bib_keys: ["wang2025videorts"]
+    official:
+      repo: "https://github.com/Ziyang412/Video-RTS"
+      project_page: "https://sites.google.com/cs.unc.edu/videorts2025/"
+      model_card: "https://huggingface.co/Ted412/Video-RTS"
+      docs: null
+      verified: true
+    evidence:
+      - {kind: arxiv_abs, url: "https://arxiv.org/abs/2507.06485", http_status: 200, observed_utc: "2026-12-10", note: "Title matches references.bib and the official README badge; DOI matches bib."}
+      - {kind: github_readme, url: "https://github.com/Ziyang412/Video-RTS", http_status: 200, observed_utc: "2026-12-10", note: "README says 'official implementation', links the project page, arXiv and HF checkpoint, and provides setup/eval commands."}
+      - {kind: project_page, url: "https://sites.google.com/cs.unc.edu/videorts2025/", observed_utc: "2026-12-10", note: "Linked from the official README; not used for commands."}
+    dependencies:
+      official_code: "Video-RTS repository"
+      install_verified: true
+      install_commands:
+        - "git clone https://github.com/Ziyang412/Video-RTS.git"
+        - "conda create -n video-rts python=3.11"
+        - "conda activate video-rts"
+        - "bash setup.sh"
+        - "pip install -e .[decord]"
+        - "unzip transformers-main.zip"
+        - "pip install ."
+      external_tools: ["decord", "provided transformers-main.zip", "dataset videos from official distributors"]
+      notes: "`pip install -e .[decord]` is run inside src/qwen-vl-utils per README; `pip install .` is run inside the unzipped transformers-main directory."
+    run:
+      run_verified: true
+      official_entrypoints:
+        - "bash src/video_rts_eval.sh"
+        - "python src/cal_results_acc.py"
+      paper_specific_command: null
+      command_note: "User must edit model/file/output paths in video_rts_eval.sh and json_path in cal_results_acc.py."
+    model:
+      default_backbone: "Video-RTS released checkpoint (Qwen2.5-VL-7B based)"
+      paper_backbone: "Video-RTS 7B checkpoint"
+      same_backbone_status: "not_applicable_released_checkpoint"
+      exception: "Direct baseline is the released task trained 7B checkpoint; do not present it as Qwen3.5."
+      evidence_note: "README checkpoint link is Ted412/Video-RTS; training data and RL recipe are separate."
+    data:
+      official_input: "video paths and provided evaluation annotations"
+      paper_manifest_adapter: false
+      adapter_note: "No REVEAL manifest reader; paths are updated by path_coversion.py and the evaluation shell script."
+    gaps:
+      - "Task trained 7B checkpoint; no Qwen3.5-27B drop-in."
+      - "No five-benchmark manifest identity adapter."
+      - "Requires editing shell/JSON paths before running."
+    verified: true
+
+  qwen3_vl:
+    display_name: "Qwen3-VL-32B-Instruct"
+    family: direct_video_mllm
+    paper:
+      title: "Qwen3-VL Technical Report"
+      venue: "arXiv 2025"
+      arxiv: "2511.21631"
+      doi: null
+      bib_keys: ["bai2025qwen3vl"]
+    official:
+      repo: "https://github.com/QwenLM/Qwen3-VL"
+      project_page: null
+      model_card: "https://huggingface.co/Qwen/Qwen3-VL-32B-Instruct"
+      docs: "https://github.com/QwenLM/Qwen3-VL/tree/main/cookbooks"
+      verified: true
+    evidence:
+      - {kind: arxiv_abs, url: "https://arxiv.org/abs/2511.21631", http_status: 200, observed_utc: "2026-12-10", note: "Title matches references.bib."}
+      - {kind: github_readme, url: "https://github.com/QwenLM/Qwen3-VL", http_status: 200, observed_utc: "2026-12-10", note: "README announces Qwen3-VL-32B-Instruct and links its model card; gives transformers/vLLM install and serving syntax."}
+    dependencies:
+      official_code: "Qwen3-VL repository / model card"
+      install_verified: true
+      install_commands:
+        - "pip install \"transformers>=4.57.0\""
+        - "pip install qwen-vl-utils==0.0.14"
+        - "uv pip install -U vllm"
+      external_tools: ["vLLM >= 0.11.0 for serving (README text)", "decord optional"]
+      notes: "README examples use Qwen3-VL-235B-A22B-Instruct; the 32B model ID is announced but the example commands are not 32B-specific."
+    run:
+      run_verified: true
+      official_entrypoints:
+        - "vllm serve Qwen/Qwen3-VL-235B-A22B-Instruct-FP8 --rope-scaling '{\"rope_type\":\"yarn\",\"factor\":3.0,\"original_max_position_embeddings\":262144,\"mrope_section\":[24,20,20],\"mrope_interleaved\":true}' --max-model-len 1000000"
+      paper_specific_command: null
+      command_note: "The verified serving example is for the 235B FP8 model, not the paper's 32B direct baseline. No official five-benchmark harness is provided."
+    model:
+      default_backbone: "Qwen3-VL-32B-Instruct"
+      paper_backbone: "Qwen3-VL-32B-Instruct"
+      same_backbone_status: "official_model_available"
+      exception: null
+      evidence_note: "Model ID is listed in the official README release announcement."
+    data:
+      official_input: "images/video frames through transformers or an OpenAI-compatible vLLM server"
+      paper_manifest_adapter: false
+      adapter_note: "No verified standalone full-video input adapter. REVEAL's current Direct entry still performs retrieval/online memory and must not be reported as the Table 1 standalone baseline. An API/vLLM client is transport only."
+    gaps:
+      - "No verified 32B-specific serve command in the README examples."
+      - "No official long-video benchmark harness or manifest adapter."
+      - "Missing standalone full-video 1 fps/at most 768-frame sampling, official prompt and answer parsing adapter."
+    verified: true
+
+  qwen3_5_standalone:
+    display_name: "Qwen3.5-27B standalone"
+    family: direct_video_mllm
+    paper:
+      title: "Qwen3.5: Towards Native Multimodal Agents"
+      venue: "Qwen Team blog"
+      arxiv: null
+      doi: null
+      bib_keys: ["qwen2026qwen35"]
+      url: "https://qwen.ai/blog?id=qwen3.5"
+    official:
+      repo: "https://github.com/QwenLM/Qwen3.5"
+      project_page: "https://qwen.ai/blog?id=qwen3.5"
+      model_card: "https://huggingface.co/Qwen/Qwen3.5-27B"
+      docs: null
+      verified: true
+    evidence:
+      - {kind: official_blog, url: "https://qwen.ai/blog?id=qwen3.5", http_status: 200, observed_utc: "2026-12-10", note: "Blog title matches bib and announces Qwen3.5; its first release is 397B-A17B, not 27B."}
+      - {kind: github_readme, url: "https://github.com/QwenLM/Qwen3.5", http_status: 200, observed_utc: "2026-12-10", note: "Official README news says Qwen3.5-27B was released 2026-02-24; model IDs follow Qwen/<name> on Hugging Face/ModelScope."}
+      - {kind: model_card, url: "https://huggingface.co/Qwen/Qwen3.5-27B", observed_utc: "2026-12-10", note: "Hugging Face timed out from this host; model-card content and exact license were not directly verified."}
+    dependencies:
+      official_code: "Qwen3.5 model series"
+      install_verified: false
+      install_commands: []
+      external_tools: ["vLLM/transformers/SGLang serving framework", "model weights from Hugging Face or ModelScope"]
+      notes: "The blog does not provide a 27B install/run command. The official README's serving examples currently use Qwen3.8-27B, not Qwen3.5-27B."
+    run:
+      run_verified: false
+      official_entrypoints: []
+      paper_specific_command: null
+      command_note: "No verified Qwen3.5-27B serve/eval command was observed. Paper reports vLLM 0.20, but exact flags are not in an official README."
+    model:
+      default_backbone: "Qwen3.5-27B"
+      paper_backbone: "Qwen3.5-27B"
+      same_backbone_status: "official_model_available_serving_command_unverified"
+      exception: null
+      evidence_note: "README release news confirms 27B existence; blog first-release page only names 397B-A17B."
+    data:
+      official_input: "multimodal video frames via model chat template"
+      paper_manifest_adapter: false
+      adapter_note: "No verified standalone full-video input adapter. REVEAL's current Direct entry still performs retrieval/online memory and must not be reported as the Table 1 standalone baseline. An API client is transport only."
+    gaps:
+      - "Exact Qwen3.5-27B model card/license not directly fetched."
+      - "No verified Qwen3.5-27B serving command or five-benchmark harness."
+      - "Missing standalone full-video 1 fps/at most 768-frame sampling, official prompt and answer parsing adapter."
+      - "Must record the actual served model ID and revision; do not substitute Qwen3.8."
+    verified: true
+
+  gemini_2_5_pro:
+    display_name: "Gemini 2.5 Pro"
+    family: commercial_direct_mllm
+    paper:
+      title: "Gemini 2.5: Pushing the Frontier with Advanced Reasoning, Multimodality, Long Context, and Next Generation Agentic Capabilities"
+      venue: "Google DeepMind technical report"
+      arxiv: "2507.06261"
+      doi: null
+      bib_keys: ["google2025gemini25"]
+    official:
+      repo: null
+      project_page: null
+      model_card: null
+      docs: null
+      verified: false
+    evidence:
+      - {kind: arxiv_api, url: "http://export.arxiv.org/api/query?search_query=ti:%22Gemini%202.5%22", http_status: 200, observed_utc: "2026-12-10", note: "arXiv API returned 2507.06261 with the same technical-report title."}
+      - {kind: official_docs_attempt, url: "https://ai.google.dev/gemini-api/docs/models", http_status: null, observed_utc: "2026-12-10", note: "Connection timeout from this host; no official model/API page content verified."}
+      - {kind: official_docs_attempt, url: "https://cloud.google.com/vertex-ai/generative-ai/docs/models/gemini/2-5-pro", http_status: null, observed_utc: "2026-12-10", note: "Connection timeout; no API model ID or command verified."}
+    dependencies:
+      official_code: null
+      install_verified: false
+      install_commands: []
+      external_tools: ["authorized Google AI Studio or Vertex AI access (not verified from an official page in this review)"]
+      notes: "Commercial hosted model; no local install path is documented in the paper source."
+    run:
+      run_verified: false
+      official_entrypoints: []
+      paper_specific_command: null
+      command_note: "No official command or exact API model ID was verified; leave null rather than guessing."
+    model:
+      default_backbone: "Gemini 2.5 Pro"
+      paper_backbone: "Gemini 2.5 Pro"
+      same_backbone_status: "commercial_api_only"
+      exception: "Commercial access; exact version/snapshot not recorded in the paper."
+      evidence_note: "Only the technical-report identity is verified; endpoint and access instructions are not."
+    data:
+      official_input: "video frames plus question/options through a hosted API"
+      paper_manifest_adapter: false
+      adapter_note: "No official code and no standalone full-video input adapter. An API client is transport only; REVEAL's current Direct entry is a retrieval/online-memory diagnostic, not the Table 1 standalone baseline."
+    gaps:
+      - "Official API docs unreachable; exact model ID and endpoint unverified."
+      - "Requires separately authorized commercial access and version logging."
+      - "Missing standalone full-video 1 fps/at most 768-frame sampling, official prompt and answer parsing adapter."
+      - "No adapter to the five-benchmark manifest."
+    verified: false
+
+  gpt_5:
+    display_name: "GPT-5"
+    family: commercial_direct_mllm
+    paper:
+      title: "GPT-5 System Card"
+      venue: "OpenAI system card"
+      arxiv: null
+      doi: null
+      bib_keys: ["openai2025gpt5"]
+      url: "https://openai.com/index/gpt-5-system-card/"
+    official:
+      repo: null
+      project_page: "https://openai.com/index/gpt-5-system-card/"
+      model_card: null
+      docs: null
+      verified: true
+    evidence:
+      - {kind: official_system_card, url: "https://openai.com/index/gpt-5-system-card/", http_status: 200, observed_utc: "2026-12-10", note: "Page title is 'GPT-5 System Card'; metadata names gpt-5-main, gpt-5-thinking and gpt-5-thinking-nano."}
+      - {kind: official_docs_attempt, url: "https://platform.openai.com/docs/models/gpt-5", http_status: 403, observed_utc: "2026-12-10", note: "Blocked from this host; no API snapshot or serving command verified."}
+    dependencies:
+      official_code: null
+      install_verified: false
+      install_commands: []
+      external_tools: ["authorized OpenAI API or ChatGPT access"]
+      notes: "Commercial hosted model; no local install."
+    run:
+      run_verified: false
+      official_entrypoints: []
+      paper_specific_command: null
+      command_note: "No verified API snapshot or endpoint; do not infer one from the system-card names."
+    model:
+      default_backbone: "GPT-5"
+      paper_backbone: "GPT-5"
+      same_backbone_status: "commercial_api_only"
+      exception: "System card names routing variants (gpt-5-main/gpt-5-thinking); the exact paper endpoint is not recorded."
+      evidence_note: "System card verifies product/variant names, not the benchmark-serving API configuration."
+    data:
+      official_input: "video frames plus question/options through an authorized API"
+      paper_manifest_adapter: false
+      adapter_note: "No official code and no standalone full-video input adapter. An API client is transport only; REVEAL's current Direct entry is a retrieval/online-memory diagnostic, not the Table 1 standalone baseline."
+    gaps:
+      - "Exact API snapshot/model ID used for results not recorded or verified."
+      - "Requires commercial access and version logging."
+      - "Missing standalone full-video 1 fps/at most 768-frame sampling, official prompt and answer parsing adapter."
+      - "No adapter to the five-benchmark manifest."
+    verified: true

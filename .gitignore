@@ -1,0 +1,51 @@
+# Runtime data and local-only configuration (not source files).
+/data/
+/models/
+/configs/local/
+outputs/*
+!outputs/rubric/
+outputs/rubric/*
+!outputs/rubric/rubric_library.yaml
+
+# Python and editor/build caches.
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+env/
+/build/
+/dist/
+.pytest_cache/
+.code_release_checks/
+.vscode/
+.idea/
+.DS_Store
+
+# Credentials and locally generated logs.
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.log
+
+# Paper PDFs/source archives are downloaded from Overleaf, not kept here.
+# Retain only the requested local code archive; it excludes itself.
+*.zip
+*.tar.gz
+*.pdf
+!/REVEAL_code.zip
+
+# Additional local caches/checkpoints; never ship downloaded weights.
+.cache/
+.mypy_cache/
+.ruff_cache/
+.ipynb_checkpoints/
+.coverage
+htmlcov/
+/checkpoints/
+/runs/
+*.safetensors
+*.ckpt
+*.pth
